@@ -1776,14 +1776,11 @@ function heroCard(g){
     + btn({ icon:"next", label:"KÜNYE", action:"open", id:g.id, cls:"sm" })
     + '</div>'
 
-    + '<div style="display:flex;justify-content:center;position:relative">'
-    + (g.cover
-        ? '<span class="cover-tint" style="position:relative;display:inline-flex">'
-          + coverCircle(g.cover, 132, prog, stt.v) + '</span>'
-        : dial({ value:prog, max:100, size:132, ticks:37, accent:stt.v,
-            inner:'<div class="num" style="font-size:26px">' + Math.round(prog)
-                  + '<span style="font-size:12px;color:var(--grey)">%</span></div>'
-                  + '<div class="lbl" style="margin-top:2px">İLERLEME</div>' }))
+    + '<div style="display:flex;justify-content:center">'
+    + dial({ value:prog, max:100, size:132, ticks:37, accent:stt.v,
+        inner:'<div class="num" style="font-size:26px">' + Math.round(prog)
+              + '<span style="font-size:12px;color:var(--grey)">%</span></div>'
+              + '<div class="lbl" style="margin-top:2px">İLERLEME</div>' })
     + '</div>'
 
     + '<div class="title-hero" style="margin-top:14px">' + esc(g.title) + '</div>'
@@ -1821,21 +1818,9 @@ function heroCard(g){
             }).join("") + '</div></div>'
         : "")
 
-    + (function () {
-        var stp = storeFor(g.stores, g.myPlatform);
-        var links = [];
-        if (stp) links.push(extLink({ icon:STORE_ICON[stp.sid] || "device", label:stp.name, href:stp.url, cls:"card" }));
-        if (g.mcUrl) links.push(extLink({ icon:"page", label:"METACRITIC", href:g.mcUrl, cls:"card" }));
-        if (g.dlc && g.dlc.length) links.push(btn({ icon:"list", label:"EK PAKET, " + g.dlc.length,
-            action:"open", id:g.id, cls:"card" }));
-        return links.length
-          ? '<div class="scroll" style="margin-top:14px;justify-content:'
-            + (links.length > 2 ? "flex-start" : "center") + '">' + links.join("") + '</div>'
-          : "";
-      })()
     + btn({ icon:"play", fill:true, size:15, wide:true, big:true, on:true, tone:"var(--acc)",
             action:"start", id:g.id,
-            label:"SAYACI BAŞLAT" + (g.myPlatform ? ", " + g.myPlatform : ""), style:"margin-top:14px;" })
+            label:"SAYACI BAŞLAT" + (g.myPlatform ? ", " + g.myPlatform : ""), style:"margin-top:16px;" })
     + '<div class="lbl" style="margin-top:11px">'
     + (last ? "SON SEANS " + esc(fmtMin(last.min)) + ", " + esc(last.platform) : "HENÜZ SEANS YOK") + '</div>'
     + '</section>';
