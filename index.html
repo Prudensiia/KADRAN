@@ -2,11 +2,16 @@
 <html lang="tr" data-theme="kum">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#D9D6CE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kadran">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23D5D1C7%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22%23F2EFE9%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2220.4%22 fill=%22none%22 stroke=%22%231D1D19%22 stroke-width=%223.2%22/%3E%3Cpath d=%22M32 11.6 A20.4 20.4 0 0 1 42.2 49.7%22 fill=%22none%22 stroke=%22%23E1541F%22 stroke-width=%223.2%22/%3E%3Cline x1=%2232%22 y1=%2232%22 x2=%2239.1%22 y2=%2244.3%22 stroke=%22%231D1D19%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%222.4%22 fill=%22%231D1D19%22/%3E%3C/svg%3E">
 <title>Kadran, oyun kütüphanesi</title>
 <style>
 :root{
@@ -17,7 +22,11 @@
   --r-lg:22px; --r-md:16px; --r-sm:12px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;background:var(--bg);}
+html,body{margin:0;padding:0;background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+html{touch-action:pan-y;}
+button,.row,.seg,.heat,.marquee,a{touch-action:manipulation;}
+.scroll{touch-action:pan-x;}
+input,textarea,select{font-size:16px;}
 body{
   color:var(--ink);min-height:100vh;min-height:100dvh;
   font-family:"Helvetica Neue",Helvetica,Inter,Arial,sans-serif;
@@ -94,7 +103,7 @@ body{
 
 /* alanlar */
 .inp{
-  width:100%;font-family:inherit;font-size:15px;color:var(--ink);background:var(--well);
+  width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--well);
   border:1px solid var(--line);border-radius:14px;padding:12px 14px;resize:none;
   transition:border-color .2s ease;
 }
@@ -137,6 +146,13 @@ body{
 .fab:active{transform:scale(.94);transition-duration:.06s;}
 @media (hover:none){.fab:hover{transform:none;}}
 .fab:focus-visible{outline:2px solid var(--acc);outline-offset:3px;}
+@media (max-width:369px){
+  .dock{padding-left:10px;padding-right:10px;}
+  .tabs{gap:3px;padding:4px;}
+  .tabs .btn{padding:0 9px;}
+  .tabs .btn.icon-only{width:33px;}
+  .fab{width:46px;height:46px;}
+}
 
 /* çubuklar */
 .bar{height:5px;background:var(--well);border:1px solid var(--line);border-radius:3px;overflow:hidden;}
@@ -183,6 +199,31 @@ body{
 .tile-v{font-size:clamp(15px,4.4vw,18px);font-weight:500;line-height:1.1;}
 .tile-l{margin-top:6px;font-size:8.5px;letter-spacing:.14em;}
 .tile-b{grid-column:1 / -1;}
+
+/* ısı haritası */
+.heat-grid{display:grid;gap:5px;}
+.heat{
+  aspect-ratio:1/1;border:1px solid var(--line);border-radius:9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-width:0;overflow:hidden;transition:background .3s ease,color .3s ease;
+}
+.heat-l{font-size:8px;letter-spacing:.06em;line-height:1;opacity:.85;}
+.heat-v{font-size:9.5px;line-height:1;letter-spacing:-.03em;}
+
+/* kapaklar */
+.cover-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.cover{
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  background-size:cover;background-position:center;background-color:var(--face);
+  border:1px solid var(--line);filter:var(--imgf, saturate(.8));
+  transition:filter .3s ease,border-color .3s ease;
+}
+.cover-empty{color:var(--grey);background-color:var(--well);}
+.cover-tint{position:relative;}
+.cover-tint::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:color-mix(in srgb, var(--acc) 16%, transparent);mix-blend-mode:soft-light;
+}
 
 /* puan rozeti */
 .sc{
@@ -246,36 +287,42 @@ var THEMES = [
     bg:"#D9D6CE", pa:"#F4F1EB", pb:"#EDEAE3", face:"#EFECE5", well:"#E4E1D9",
     ink:"#1B1B18", ink2:"#55524A", grey:"#8E8A80", line:"#C6C2B8", edge:"#B0AB9F",
     acc:"#E1541F", deep:"#2B2B24", ok:"#6E7A3C", warn:"#8F6C28",
+    imgf:"saturate(.78) contrast(1.04) brightness(1.02)",
     sh:"rgba(40,36,28,.13)", on:"#FBF9F5" } },
 
   { id:"tebesir", name:"TEBEŞİR", note:"Beyaz, sinyal kırmızısı", dark:false, t:{
     bg:"#E6E6E3", pa:"#FFFFFF", pb:"#F8F8F6", face:"#FCFCFA", well:"#F1F1EE",
     ink:"#131312", ink2:"#4E4E4B", grey:"#8A8A85", line:"#DCDCD7", edge:"#C4C4BE",
     acc:"#D62828", deep:"#1C1C1A", ok:"#3E7C59", warn:"#9C6E17",
+    imgf:"saturate(.82) contrast(1.06)",
     sh:"rgba(0,0,0,.10)", on:"#FFFFFF" } },
 
   { id:"zeytin", name:"ZEYTİN", note:"Kum yeşili, pas", dark:false, t:{
     bg:"#CBC7B4", pa:"#EFEBDC", pb:"#E7E3D2", face:"#EAE6D6", well:"#DFDBC9",
     ink:"#20211A", ink2:"#565A46", grey:"#8A8B76", line:"#BEB8A1", edge:"#A69E86",
     acc:"#A8471C", deep:"#3D4429", ok:"#5C7038", warn:"#8D6E22",
+    imgf:"saturate(.7) sepia(.12) contrast(1.04)",
     sh:"rgba(45,42,28,.14)", on:"#F5F2E6" } },
 
   { id:"kil", name:"KİL", note:"Kil pembesi, çam yeşili", dark:false, t:{
     bg:"#DCCFC2", pa:"#F7F0E8", pb:"#F0E8DE", face:"#F2EBE2", well:"#E8DED2",
     ink:"#221C16", ink2:"#5C5046", grey:"#94857A", line:"#CFC1B3", edge:"#B9A897",
     acc:"#2E6F63", deep:"#3A2E25", ok:"#5F7A4A", warn:"#8F5C2A",
+    imgf:"saturate(.72) sepia(.08) contrast(1.03)",
     sh:"rgba(58,46,37,.14)", on:"#F7F0E8" } },
 
   { id:"sis", name:"SİS", note:"Soğuk gri, çivit", dark:false, t:{
     bg:"#D5D8DA", pa:"#F2F4F5", pb:"#EAEDEF", face:"#EDF0F1", well:"#E2E6E9",
     ink:"#16191C", ink2:"#4B5257", grey:"#838C93", line:"#C7CDD1", edge:"#B0B8BE",
     acc:"#3D5A8C", deep:"#232A31", ok:"#457A62", warn:"#88672C",
+    imgf:"saturate(.68) contrast(1.05) brightness(1.02)",
     sh:"rgba(20,28,36,.12)", on:"#F7F9FA" } },
 
   { id:"gul", name:"GÜL", note:"Solmuş gül, bordo", dark:false, t:{
     bg:"#DCCFCB", pa:"#F7EFEC", pb:"#F0E7E4", face:"#F3EBE8", well:"#E9DEDA",
     ink:"#1F1917", ink2:"#5A4B48", grey:"#98847F", line:"#D0BFBA", edge:"#BAA59F",
     acc:"#8C2F39", deep:"#33262A", ok:"#5A7358", warn:"#8E6229",
+    imgf:"saturate(.7) sepia(.1) contrast(1.03)",
     sh:"rgba(60,40,38,.13)", on:"#F9F2F0" } },
 
   /* --- koyu --- */
@@ -283,37 +330,79 @@ var THEMES = [
     bg:"#131416", pa:"#212327", pb:"#1B1D20", face:"#1E2023", well:"#191B1D",
     ink:"#EDEBE6", ink2:"#A6A29A", grey:"#767873", line:"#33363A", edge:"#454A4F",
     acc:"#F0632C", deep:"#CFCBC1", ok:"#8FA35C", warn:"#D6A54F",
+    imgf:"saturate(.72) brightness(.86) contrast(1.06)",
     sh:"rgba(0,0,0,.5)", on:"#131416" } },
 
   { id:"lacivert", name:"LACİVERT", note:"Derin mavi, altın", dark:true, t:{
     bg:"#0D1522", pa:"#182338", pb:"#131D2E", face:"#152032", well:"#111A29",
     ink:"#F0EBE1", ink2:"#A7B3C6", grey:"#71809C", line:"#26334C", edge:"#38486A",
     acc:"#D9A441", deep:"#CBD4E2", ok:"#5F9E86", warn:"#C97B4B",
+    imgf:"saturate(.7) brightness(.84) contrast(1.06)",
     sh:"rgba(0,0,0,.48)", on:"#0D1522" } },
 
   { id:"murekkep", name:"MÜREKKEP", note:"Mürekkep siyahı, kehribar", dark:true, t:{
     bg:"#101010", pa:"#1D1C1A", pb:"#171615", face:"#1A1918", well:"#141312",
     ink:"#F2EEE6", ink2:"#A8A196", grey:"#77716A", line:"#2E2C29", edge:"#403C37",
     acc:"#E8B04B", deep:"#D8D2C6", ok:"#86A05C", warn:"#C98A45",
+    imgf:"saturate(.62) brightness(.82) contrast(1.08)",
     sh:"rgba(0,0,0,.55)", on:"#141312" } },
 
   { id:"bakir", name:"BAKIR", note:"Kahve siyahı, bakır", dark:true, t:{
     bg:"#171310", pa:"#251E19", pb:"#1E1815", face:"#211B17", well:"#1A1512",
     ink:"#F0E6DC", ink2:"#B0A093", grey:"#7C6E63", line:"#372D26", edge:"#4A3C32",
     acc:"#C4703A", deep:"#DCCFC0", ok:"#7E9455", warn:"#C39A4B",
+    imgf:"saturate(.72) sepia(.14) brightness(.84)",
     sh:"rgba(0,0,0,.52)", on:"#1A1512" } },
 
   { id:"orman", name:"ORMAN", note:"Orman gecesi, yosun", dark:true, t:{
     bg:"#0F1512", pa:"#1A231E", pb:"#151D19", face:"#18201B", well:"#121915",
     ink:"#E9EFE7", ink2:"#A3B3A6", grey:"#6F7F72", line:"#26312A", edge:"#344239",
     acc:"#9DBE5A", deep:"#C8D6C4", ok:"#6FA07C", warn:"#C0A052",
+    imgf:"saturate(.68) brightness(.84) contrast(1.05)",
     sh:"rgba(0,0,0,.5)", on:"#111713" } },
 
   { id:"eflatun", name:"EFLATUN", note:"Gece moru, leylak", dark:true, t:{
     bg:"#12101A", pa:"#1F1B2B", pb:"#191624", face:"#1C1927", well:"#161320",
     ink:"#EEEAF2", ink2:"#A9A2BB", grey:"#746D87", line:"#2C2740", edge:"#3D3656",
     acc:"#A98BE0", deep:"#CFC7DE", ok:"#6E9B84", warn:"#C29455",
-    sh:"rgba(0,0,0,.5)", on:"#14111C" } }
+    imgf:"saturate(.72) brightness(.85) contrast(1.05)",
+    sh:"rgba(0,0,0,.5)", on:"#14111C" } },
+
+  { id:"kirec", name:"KİREÇ", note:"Kireç taşı, kiremit", dark:false, t:{
+    bg:"#D3D2C8", pa:"#F2F2EA", pb:"#EAEAE1", face:"#EDEDE4", well:"#E3E3D9",
+    ink:"#1C1E1A", ink2:"#535749", grey:"#8B8E80", line:"#C6C7BA", edge:"#AFB1A3",
+    acc:"#B4562E", deep:"#2E322A", ok:"#5B7346", warn:"#8C6C2A",
+    imgf:"saturate(.74) contrast(1.04)", sh:"rgba(35,38,28,.13)", on:"#F6F6EE" } },
+
+  { id:"safak", name:"ŞAFAK", note:"Şeftali, çivit mavisi", dark:false, t:{
+    bg:"#E0D2C6", pa:"#FAF1E9", pb:"#F3E9E0", face:"#F6EDE4", well:"#ECDFD4",
+    ink:"#1E1A19", ink2:"#5A4E48", grey:"#9A8779", line:"#D6C4B6", edge:"#C0AB9B",
+    acc:"#3B4B8C", deep:"#33291F", ok:"#4E7355", warn:"#9C6C2C",
+    imgf:"saturate(.76) sepia(.06) contrast(1.03)", sh:"rgba(60,44,34,.13)", on:"#FBF4EE" } },
+
+  { id:"tuz", name:"TUZ", note:"Tuz beyazı, derin çam", dark:false, t:{
+    bg:"#DFE2DE", pa:"#F7FAF7", pb:"#EFF3EF", face:"#F2F5F2", well:"#E7EBE7",
+    ink:"#141815", ink2:"#48524B", grey:"#828C86", line:"#CCD3CD", edge:"#B5BEB7",
+    acc:"#1F6B52", deep:"#1F2622", ok:"#3F7A5C", warn:"#93701F",
+    imgf:"saturate(.72) contrast(1.05) brightness(1.02)", sh:"rgba(20,30,24,.12)", on:"#F8FBF8" } },
+
+  { id:"celik", name:"ÇELİK", note:"Çelik grisi, buz mavisi", dark:true, t:{
+    bg:"#111417", pa:"#1E2429", pb:"#181D21", face:"#1B2126", well:"#151A1E",
+    ink:"#E9EEF2", ink2:"#A2AFB9", grey:"#71808A", line:"#2C353C", edge:"#3B4750",
+    acc:"#6FB3D2", deep:"#C6D2DA", ok:"#63A088", warn:"#C39A55",
+    imgf:"saturate(.7) brightness(.85) contrast(1.06)", sh:"rgba(0,0,0,.5)", on:"#111417" } },
+
+  { id:"sarap", name:"ŞARAP", note:"Şarap siyahı, gül", dark:true, t:{
+    bg:"#150F12", pa:"#241A1E", pb:"#1D1417", face:"#20171A", well:"#181113",
+    ink:"#F1E8EA", ink2:"#B3A0A5", grey:"#7D6B70", line:"#352629", edge:"#453135",
+    acc:"#D98A94", deep:"#DACBCE", ok:"#7E9A72", warn:"#C4924F",
+    imgf:"saturate(.7) sepia(.08) brightness(.85)", sh:"rgba(0,0,0,.52)", on:"#170F12" } },
+
+  { id:"zumrut", name:"ZÜMRÜT", note:"Zümrüt gecesi, nane", dark:true, t:{
+    bg:"#0C1614", pa:"#16241F", pb:"#111C19", face:"#131F1B", well:"#0F1A17",
+    ink:"#E6F0EB", ink2:"#9FB6AC", grey:"#6C817A", line:"#22322C", edge:"#2E4239",
+    acc:"#63C6A0", deep:"#C4D6CD", ok:"#6FA07C", warn:"#BFA055",
+    imgf:"saturate(.7) brightness(.85) contrast(1.05)", sh:"rgba(0,0,0,.5)", on:"#0C1614" } }
 ];
 var THEME_IDS = THEMES.map(function (t) { return t.id; });
 function themeById(id){
@@ -461,7 +550,16 @@ var PATHS = {
   trophy:'<path d="M7.4 4.6h9.2v4.6a4.6 4.6 0 0 1-9.2 0z"/><path d="M7.4 6.2H5a2 2 0 0 0 2.4 3.4M16.6 6.2H19a2 2 0 0 1-2.4 3.4"/><path d="M12 13.8v3.4M8.6 19.4h6.8"/>',
   circle:'<circle cx="12" cy="12" r="7.6"/>',
   checkCircle:'<circle cx="12" cy="12" r="7.6"/><path d="m8.4 12.2 2.6 2.6 4.6-5"/>',
-  filter:'<path d="M4.6 6.4h14.8M7.4 12h9.2M10 17.6h4"/>'
+  filter:'<path d="M4.6 6.4h14.8M7.4 12h9.2M10 17.6h4"/>',
+  ps:'<path d="M8.6 5.2v13.6M8.6 5.2c3.4.5 6.2 1.4 6.2 3.4 0 1.7-2 2.3-3.6 1.8"/><path d="M4.6 16.4c1.6-1 5.2-1.7 8-1.7s5.2.5 6.8 1.3c-1.4 1-4.6 1.8-7.6 1.8"/>',
+  xbox:'<circle cx="12" cy="12" r="8"/><path d="M7.4 6.6c2.6 2 4 3.6 4.6 5.4.6-1.8 2-3.4 4.6-5.4M7.4 17.4c1.4-2.8 3-4.6 4.6-5.4 1.6.8 3.2 2.6 4.6 5.4"/>',
+  nintendo:'<rect x="4.4" y="4.6" width="6" height="14.8" rx="2.6"/><rect x="13.6" y="4.6" width="6" height="14.8" rx="2.6"/><circle cx="7.4" cy="9" r="1.1"/><circle cx="16.6" cy="15" r="1.1"/>',
+  windows:'<path d="M4.6 6.6 11 5.6v6H4.6zM12.4 5.4 19.4 4.4v7.2h-7zM4.6 12.4H11v6l-6.4-1zM12.4 12.4h7v7.2l-7-1z"/>',
+  steam:'<rect x="3.4" y="7.4" width="17.2" height="9.2" rx="4.2"/><circle cx="7.8" cy="12" r="2"/><circle cx="16.2" cy="12" r="2"/>',
+  mac:'<rect x="3.6" y="5" width="16.8" height="11" rx="1.8"/><path d="M9 19h6M12 16v3"/>',
+  linux:'<path d="M9.4 4.8c0 2.6-2.4 4.4-2.4 8 0 2.6 1.2 4.4 1.2 4.4h7.6s1.2-1.8 1.2-4.4c0-3.6-2.4-5.4-2.4-8a2.6 2.6 0 0 0-5.2 0z"/><path d="M6.6 17.2 4.8 19.6M17.4 17.2l1.8 2.4"/>',
+  mobile:'<rect x="7" y="3.6" width="10" height="16.8" rx="2.4"/><path d="M10.8 17.4h2.4"/>',
+  web:'<circle cx="12" cy="12" r="8"/><path d="M4.2 12h15.6M12 4.2c2 2.2 3 5 3 7.8s-1 5.6-3 7.8c-2-2.2-3-5-3-7.8s1-5.6 3-7.8z"/>'
 };
 function icon(name, size, fill){
   var p = PATHS[name];
@@ -617,6 +715,32 @@ function barRow(label, min, peak, sub, color){
     + (sub ? '<div class="lbl" style="margin-top:6px">'+esc(sub)+'</div>' : "")
     + '</div>';
 }
+function coverCircle(url, size, value, color){
+  var s = size || 40, c = color || "var(--acc)";
+  var r = s/2 - 1.6;
+  var p = Math.min(1, Math.max(0, (value || 0) / 100));
+  var ringSvg = '<svg width="' + s + '" height="' + s + '" aria-hidden="true" '
+    + 'style="position:absolute;inset:0;pointer-events:none">'
+    + '<circle cx="' + (s/2) + '" cy="' + (s/2) + '" r="' + r + '" style="fill:none;stroke:var(--line);stroke-width:1.6"/>'
+    + (p > 0.01 ? '<path class="ring-arc" pathLength="1" d="' + arcPath(s/2, s/2, r, -90, -90 + 359.9*p)
+        + '" fill="none" style="stroke:' + c + ';stroke-width:2.2" stroke-linecap="round"/>' : "")
+    + '</svg>';
+  var inner = s - 9;
+  var img = url
+    ? '<span class="cover" style="width:' + inner + 'px;height:' + inner + 'px;border-radius:999px;'
+      + 'background-image:url(' + esc(url) + ')"></span>'
+    : '<span class="cover cover-empty" style="width:' + inner + 'px;height:' + inner + 'px;border-radius:999px">'
+      + icon("device", Math.round(inner*0.42)) + '</span>';
+  return '<span class="cover-wrap" style="width:' + s + 'px;height:' + s + 'px">' + img + ringSvg + '</span>';
+}
+function coverBox(url, size, radius){
+  var s = size || 72, rd = radius || 16;
+  return url
+    ? '<span class="cover" style="width:' + s + 'px;height:' + s + 'px;border-radius:' + rd + 'px;'
+      + 'background-image:url(' + esc(url) + ')"></span>'
+    : '<span class="cover cover-empty" style="width:' + s + 'px;height:' + s + 'px;border-radius:' + rd + 'px">'
+      + icon("device", Math.round(s*0.34)) + '</span>';
+}
 function scoreColor(n){
   n = Number(n) || 0;
   if (!n) return "var(--grey)";
@@ -643,6 +767,39 @@ function tile(label, value, unit, color){
   return '<div class="tile"><div class="num tile-v"' + (color ? ' style="color:' + color + '"' : "") + '>'
     + esc(value) + (unit ? '<span class="ro-u">' + esc(unit) + '</span>' : "")
     + '</div><div class="lbl tile-l">' + esc(label) + '</div></div>';
+}
+var HEAT = [0, 18, 34, 54, 78];
+function heatBg(min, peak){
+  if (!min) return "var(--well)";
+  var t = Math.min(1, min / Math.max(peak, 1));
+  var i = t > 0.75 ? 4 : t > 0.5 ? 3 : t > 0.25 ? 2 : 1;
+  return "color-mix(in srgb, var(--acc) " + HEAT[i] + "%, var(--well))";
+}
+function heatInk(min, peak){
+  if (!min) return "var(--grey)";
+  var t = Math.min(1, min / Math.max(peak, 1));
+  return t > 0.5 ? "var(--on)" : "var(--ink)";
+}
+function heatCell(c, peak){
+  return '<div class="heat" style="background:' + heatBg(c.min, peak) + ';color:' + heatInk(c.min, peak) + '"'
+    + (c.title ? ' title="' + esc(c.title) + '"' : "") + '>'
+    + '<span class="heat-l">' + esc(c.label) + '</span>'
+    + '<span class="heat-v num">' + (c.min ? toH(c.min) : "") + '</span></div>';
+}
+function heatGrid(cells, cols){
+  var peak = 1;
+  cells.forEach(function (c) { if (c.min > peak) peak = c.min; });
+  return '<div class="heat-grid" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">'
+    + cells.map(function (c) { return heatCell(c, peak); }).join("") + '</div>';
+}
+function heatLegend(){
+  return '<div style="display:flex;align-items:center;gap:6px;margin-top:12px">'
+    + '<span class="lbl">AZ</span>'
+    + HEAT.map(function (h) {
+        return '<span style="width:16px;height:10px;border-radius:3px;border:1px solid var(--line);'
+          + 'background:color-mix(in srgb, var(--acc) ' + h + '%, var(--well))"></span>';
+      }).join("")
+    + '<span class="lbl">ÇOK</span></div>';
 }
 function secLbl(text, color){
   return '<div class="sec"><span class="rule" style="background:' + (color || "var(--acc)") + '"></span>'
@@ -691,7 +848,8 @@ var S = {
   confirmDelete: false, confirmWipe: false, dump: false, restore: false, custom: false, manual: false,
   savedAt: null, loaded: false, dirty: false, focusSearch: false, source: "", testing: "",
   achAll: false, achPending: false, busyAch: false, busyScore: false, editScores: false, scoreNote: "",
-  anim: "fade"
+  anim: "fade", statRange: "gunluk", sessAll: false, delSess: "", editMeta: false, dlcAll: false,
+  upcoming: null, upFilter: "orta", upSort: "beklenti", busyUp: false, upNote: ""
 };
 var toastTimer = null, saveTimer = null, tickTimer = null;
 
@@ -729,7 +887,9 @@ function flash(msg){
 function payload(){
   return JSON.stringify({
     version: 7, savedAt: Date.now(), games: S.games, session: S.session, settings: S.settings,
-    ui: { view: S.view, openId: S.openId, filter: S.filter, q: S.q, results: S.results, source: S.source }
+    upcoming: S.upcoming,
+    ui: { view: S.view, openId: S.openId, filter: S.filter, q: S.q, results: S.results, source: S.source,
+      statRange: S.statRange, upFilter: S.upFilter, upSort: S.upSort }
   });
 }
 function save(immediate){
@@ -790,7 +950,11 @@ function load(){
       if (typeof u.q === "string") S.q = u.q;
       if (Array.isArray(u.results)) S.results = u.results;
       if (typeof u.source === "string") S.source = u.source;
+      if (["gunluk","haftalik","yillik"].indexOf(u.statRange) !== -1) S.statRange = u.statRange;
       if (d.savedAt) S.savedAt = d.savedAt;
+      if (d.upcoming && Array.isArray(d.upcoming.items)) S.upcoming = d.upcoming;
+      if (["cok","orta","tum"].indexOf(u.upFilter) !== -1) S.upFilter = u.upFilter;
+      if (["beklenti","tarih"].indexOf(u.upSort) !== -1) S.upSort = u.upSort;
     }
     /* tutarlılık onarımı */
     S.games = S.games.filter(function (g) { return g && g.id && g.title; });
@@ -800,10 +964,15 @@ function load(){
       if (!Array.isArray(g.genres)) g.genres = [];
       if (typeof g.manualMin !== "number" || isNaN(g.manualMin)) g.manualMin = 0;
       if (typeof g.rating !== "number") g.rating = 0;
-      if (typeof g.opencritic !== "number") g.opencritic = 0;
-      if (typeof g.openRec !== "number") g.openRec = 0;
-      if (typeof g.openCount !== "number") g.openCount = 0;
-      if (typeof g.openTier !== "string") g.openTier = "";
+      if (typeof g.cover !== "string") g.cover = "";
+      if (typeof g.scoreSrc !== "string") g.scoreSrc = "";
+      if (typeof g.ratingsCount !== "number") g.ratingsCount = 0;
+      if (typeof g.mcUrl !== "string") g.mcUrl = "";
+      if (typeof g.releaseDate !== "string") g.releaseDate = "";
+      if (typeof g.mcUser !== "number") g.mcUser = 0;
+      if (!Array.isArray(g.dlc)) g.dlc = [];
+      if (!Array.isArray(g.stores)) g.stores = [];
+      g.stores = g.stores.filter(function (x) { return x && x.url && x.sid; });
       if (typeof g.refId !== "string") g.refId = "";
       if (!Array.isArray(g.achievements)) g.achievements = [];
       g.achievements = g.achievements.filter(function (a) { return a && a.id && a.name; });
@@ -818,7 +987,7 @@ function load(){
     if (S.session && !findGame(S.session.gameId)) S.session = null;
     if (S.session && (!S.session.start || S.session.start > Date.now() + 6e4)) S.session = null;
     if (S.openId && !findGame(S.openId)) S.openId = null;
-    var valid = ["today","library","search","stats","settings"];
+    var valid = ["today","library","search","stats","settings","upcoming"];
     if (valid.indexOf(S.view) === -1) S.view = "today";
     if (["all","backlog","playing","beaten","shelved"].indexOf(S.filter) === -1) S.filter = "all";
     if (THEME_IDS.indexOf(S.settings.theme) === -1) S.settings.theme = "kum";
@@ -900,6 +1069,48 @@ function stopSession(){
 }
 
 /* ---------- istatistik ---------- */
+var MONTHS = ["OCA","ŞUB","MAR","NİS","MAY","HAZ","TEM","AĞU","EYL","EKİ","KAS","ARA"];
+function seriesDaily(byDay){
+  var out = [], d;
+  for (var i = 27; i >= 0; i--){
+    d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
+    var m = byDay[dayKey(d.getTime())] || 0;
+    out.push({ label: String(d.getDate()), min: m, title: dmy(d.getTime()) + ", " + fmtMin(m) });
+  }
+  return out;
+}
+function seriesWeekly(byDay){
+  var out = [], i, j, d, start;
+  for (i = 11; i >= 0; i--){
+    start = new Date(); start.setHours(0,0,0,0);
+    start.setDate(start.getDate() - start.getDay() - i*7 + 1);
+    var sum = 0;
+    for (j = 0; j < 7; j++){
+      d = new Date(start.getTime()); d.setDate(start.getDate() + j);
+      sum += byDay[dayKey(d.getTime())] || 0;
+    }
+    out.push({ label: pad(start.getDate()) + "." + pad(start.getMonth()+1), min: sum,
+               title: dmy(start.getTime()) + " haftası, " + fmtMin(sum) });
+  }
+  return out;
+}
+function seriesYearly(byDay){
+  var byMonth = {}, k;
+  for (k in byDay){
+    if (!Object.prototype.hasOwnProperty.call(byDay, k)) continue;
+    var mk = k.slice(0, 7);
+    byMonth[mk] = (byMonth[mk] || 0) + byDay[k];
+  }
+  var out = [], now = new Date();
+  for (var i = 11; i >= 0; i--){
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    var key = d.getFullYear() + "-" + pad(d.getMonth()+1);
+    var m = byMonth[key] || 0;
+    out.push({ label: MONTHS[d.getMonth()], min: m,
+               title: MONTHS[d.getMonth()] + " " + d.getFullYear() + ", " + fmtMin(m) });
+  }
+  return out;
+}
 function computeStats(){
   var all = [], i, j;
   for (i=0;i<S.games.length;i++)
@@ -961,6 +1172,7 @@ function computeStats(){
   });
 
   return {
+    byDay: byDay,
     play: play, sessions: all.length, hours24: hours24, days: days, streak: streak,
     today: byDay[dayKey(Date.now())] || 0, week: week, longest: longest,
     avg: all.length ? sum/all.length : 0,
@@ -999,6 +1211,19 @@ var PLATMAP = {
   "PC":"PC", "Microsoft Windows":"PC", "Windows":"PC", "macOS":"macOS", "Mac":"macOS",
   "Linux":"Linux", "SteamOS":"Linux", "iOS":"Mobil", "Android":"Mobil", "Web":"Web"
 };
+function platIcon(name){
+  var n = String(name || "").toLowerCase();
+  if (/steam deck|deck|rog ally|ally/.test(n)) return "steam";
+  if (/playstation|ps5|ps4|ps3|ps2|ps1|vita|psp/.test(n)) return "ps";
+  if (/xbox/.test(n)) return "xbox";
+  if (/switch|nintendo|wii|3ds|\bds\b|gba|game boy/.test(n)) return "nintendo";
+  if (/mac|imac|osx|os x/.test(n)) return "mac";
+  if (/linux|steamos/.test(n)) return "linux";
+  if (/pc|windows/.test(n)) return "windows";
+  if (/mobil|ios|android|iphone|ipad/.test(n)) return "mobile";
+  if (/web|browser|tarayıcı/.test(n)) return "web";
+  return "device";
+}
 function normPlatforms(list){
   var out = [];
   (list || []).forEach(function (p) {
@@ -1056,6 +1281,7 @@ function rawgSearch(q){
         genres: (x.genres || []).map(function (g) { return g.name; }).slice(0, 3),
         criticScore: Number(x.metacritic) || 0,
         userScore: x.rating ? Math.round(Number(x.rating) * 20) : 0,
+        cover: String(x.background_image || ""),
         mainStory: Number(x.playtime) || 0, mainExtra: 0, completionist: 0,
         multiplayer: false,
         ageRating: x.esrb_rating ? x.esrb_rating.name : "",
@@ -1079,6 +1305,9 @@ function rawgDetail(id){
       criticScore: Number(x.metacritic) || 0,
       userScore: x.rating ? Math.round(Number(x.rating) * 20) : 0,
       mainStory: Number(x.playtime) || 0,
+      cover: String(x.background_image || ""),
+      ratingsCount: Number(x.ratings_count) || 0,
+      mcUrl: String(x.metacritic_url || ""),
       ageRating: x.esrb_rating ? x.esrb_rating.name : "",
       genres: (x.genres || []).map(function (g) { return g.name; }).slice(0, 3),
       platforms: normPlatforms((x.platforms || []).map(function (p) { return p.platform && p.platform.name; })),
@@ -1219,42 +1448,136 @@ function askDatabase(query){
   });
 }
 
-/* ---------- OpenCritic ---------- */
-var OC_TIERS = { "Mighty":"Muhteşem", "Strong":"Güçlü", "Fair":"Orta", "Weak":"Zayıf" };
-function ocPick(list, title, year){
+var STORE_NAMES = {1:"Steam", 2:"Xbox Store", 3:"PlayStation Store", 4:"App Store", 5:"GOG",
+  6:"Nintendo Store", 7:"Xbox 360 Store", 8:"Google Play", 9:"itch.io", 11:"Epic Games"};
+var STORE_ICON = {1:"steam", 2:"xbox", 3:"ps", 4:"mobile", 5:"windows", 6:"nintendo",
+  7:"xbox", 8:"mobile", 9:"web", 11:"windows"};
+var STORE_PREF = { ps:[3], xbox:[2,7], nintendo:[6], steam:[1,11,5], windows:[1,11,5,9],
+  mac:[1,5], linux:[1,5,9], mobile:[4,8], web:[9,1], device:[1,3,2,6] };
+
+function storeFor(list, platform){
   if (!list || !list.length) return null;
-  var t = String(title || "").toLowerCase().trim();
-  var exact = null, near = null;
-  list.forEach(function (x) {
-    var n = String(x.name || "").toLowerCase().trim();
-    if (!exact && n === t) exact = x;
-    if (!near && n.indexOf(t) === 0) near = x;
-  });
-  return exact || near || list[0];
+  var fam = platIcon(platform || "");
+  var pref = STORE_PREF[fam] || [];
+  for (var i = 0; i < pref.length; i++){
+    for (var j = 0; j < list.length; j++) if (Number(list[j].sid) === pref[i]) return list[j];
+  }
+  return null;
 }
-function openCriticScore(title, year){
-  var base = "https://api.opencritic.com/api/game";
-  return fetch(base + "/search?criteria=" + encodeURIComponent(title))
+function rawgAdditions(id){
+  return fetch(rawgUrl("games/" + id + "/additions", "&page_size=20")).then(function (r) {
+    if (!r.ok) throw new Error("RAWG " + r.status);
+    return r.json();
+  }).then(function (d) {
+    return (d.results || []).map(function (x) {
+      return { name: String(x.name || "").slice(0, 90),
+               year: x.released ? Number(String(x.released).slice(0,4)) : 0,
+               score: Number(x.metacritic) || 0 };
+    }).slice(0, 20);
+  });
+}
+function rawgStores(id){
+  return fetch(rawgUrl("games/" + id + "/stores", "&page_size=20")).then(function (r) {
+    if (!r.ok) throw new Error("RAWG " + r.status);
+    return r.json();
+  }).then(function (d) {
+    var out = [];
+    (d.results || []).forEach(function (x) {
+      var sid = Number(x.store_id || (x.store && x.store.id) || 0);
+      var url = String(x.url || "");
+      if (!sid || !/^https?:\/\//.test(url)) return;
+      out.push({ sid: sid, name: STORE_NAMES[sid] || "Mağaza", url: url });
+    });
+    return out;
+  });
+}
+
+function rawgUpcoming(){
+  if (!S.settings.rawgKey) return Promise.reject(new Error("RAWG anahtarı gerekli."));
+  var d0 = new Date(), d1 = new Date();
+  d1.setFullYear(d1.getFullYear() + 1);
+  var f = function (d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); };
+  return fetch(rawgUrl("games", "&dates=" + f(d0) + "," + f(d1) + "&ordering=-added&page_size=40"))
     .then(function (r) {
-      if (!r.ok) throw new Error("OpenCritic yanıt vermedi, kod " + r.status + ".");
+      if (r.status === 401) throw new Error("RAWG anahtarı geçersiz.");
+      if (!r.ok) throw new Error("RAWG " + r.status);
       return r.json();
     })
-    .then(function (list) {
-      var hit = ocPick(list, title, year);
-      if (!hit || hit.id == null) throw new Error("OpenCritic kaydı bulunamadı.");
-      return fetch(base + "/" + hit.id).then(function (r) {
-        if (!r.ok) throw new Error("OpenCritic detayı alınamadı.");
-        return r.json();
-      });
-    })
     .then(function (d) {
-      var sc = Math.round(Number(d.topCriticScore) || 0);
-      return {
-        opencritic: sc > 0 ? sc : 0,
-        openTier: d.tier ? (OC_TIERS[d.tier] || String(d.tier)) : "",
-        openRec: Math.round(Number(d.percentRecommended) || 0),
-        openCount: Number(d.numReviews) || 0
-      };
+      return (d.results || []).map(function (x) {
+        return {
+          rid: x.id,
+          title: String(x.name || ""),
+          released: String(x.released || ""),
+          cover: String(x.background_image || ""),
+          added: Number(x.added) || 0,
+          score: Number(x.metacritic) || 0,
+          platforms: normPlatforms((x.platforms || []).map(function (pp) { return pp.platform && pp.platform.name; })),
+          genres: (x.genres || []).map(function (gg) { return gg.name; }).slice(0, 2)
+        };
+      }).filter(function (x) { return x.title && x.released; });
+    });
+}
+
+/* ---------- Wikidata Metacritic puanı ---------- */
+function wdScoreFromEntity(e){
+  var c = wdClaim(e, "P444");
+  if (!c) return 0;
+  var best = 0;
+  c.forEach(function (cl) {
+    var dv = cl.mainsnak && cl.mainsnak.datavalue;
+    if (!dv || typeof dv.value !== "string") return;
+    var m = dv.value.match(/^\s*(\d{1,3})\s*\/\s*100\s*$/);
+    if (!m) return;
+    var isMc = false;
+    var q = cl.qualifiers || {};
+    ["P447","P1478"].forEach(function (pr) {
+      (q[pr] || []).forEach(function (sn) {
+        var v = sn.datavalue && sn.datavalue.value;
+        if (v && v.id === "Q150248") isMc = true;
+      });
+    });
+    var val = Number(m[1]);
+    if (isMc) best = val;
+    else if (!best) best = val;
+  });
+  return best;
+}
+function wikidataScore(title, year){
+  return fetch(WD + "&action=wbsearchentities&type=item&limit=8&language=tr&uselang=tr&search="
+      + encodeURIComponent(title))
+    .then(function (r) { if (!r.ok) throw new Error("Wikidata " + r.status); return r.json(); })
+    .then(function (d) {
+      var ids = (d.search || []).map(function (x) { return x.id; }).slice(0, 6);
+      if (!ids.length) throw new Error("Wikidata kaydı bulunamadı.");
+      return fetch(WD + "&action=wbgetentities&props=claims|labels&languages=tr|en&ids=" + ids.join("|"))
+        .then(function (r) { return r.json(); })
+        .then(function (d2) {
+          var t = String(title || "").toLowerCase().trim();
+          var cands = [];
+          ids.forEach(function (id) {
+            var e = d2.entities && d2.entities[id];
+            if (!e) return;
+            if (wdIds(e, "P31", 8).indexOf("Q7889") === -1) return;
+            var lb = e.labels || {};
+            var nm = ((lb.tr && lb.tr.value) || (lb.en && lb.en.value) || "").toLowerCase().trim();
+            var yr = 0;
+            var pd = wdClaim(e, "P577");
+            if (pd && pd[0].mainsnak.datavalue && pd[0].mainsnak.datavalue.value.time)
+              yr = Number(pd[0].mainsnak.datavalue.value.time.slice(1,5)) || 0;
+            cands.push({ e:e, exact: nm === t, yearOk: !year || !yr || Math.abs(yr - Number(year)) <= 1,
+                         score: wdScoreFromEntity(e) });
+          });
+          if (!cands.length) throw new Error("Wikidata oyun kaydı yok.");
+          var pick = null;
+          cands.forEach(function (c) {
+            if (!pick && c.exact && c.yearOk && c.score) pick = c;
+          });
+          if (!pick) cands.forEach(function (c) { if (!pick && c.exact && c.score) pick = c; });
+          if (!pick) cands.forEach(function (c) { if (!pick && c.score) pick = c; });
+          if (!pick || !pick.score) throw new Error("Metacritic puanı bulunamadı.");
+          return pick.score;
+        });
     });
 }
 
@@ -1379,8 +1702,12 @@ function addGame(r){
     ageRating: String(r.ageRating || ""),
     blurb: String(r.blurb || ""),
     status: "backlog", rating: 0, notes: "",
-    opencritic: Number(r.opencritic) || 0, openTier: String(r.openTier || ""),
-    openRec: Number(r.openRec) || 0, openCount: Number(r.openCount) || 0,
+    cover: String(r.cover || ""), scoreSrc: String(r.scoreSrc || ""),
+    releaseDate: String(r.releaseDate || ""),
+    ratingsCount: Number(r.ratingsCount) || 0, mcUrl: String(r.mcUrl || ""),
+    mcUser: Number(r.mcUser) || 0,
+    dlc: Array.isArray(r.dlc) ? r.dlc : [], stores: Array.isArray(r.stores) ? r.stores : [],
+    extraFetched: 0,
     refId: (r.refId != null ? String(r.refId) : ""),
     achievements: [], achFetched: 0,
     completed100: false, platinum: false, platinumAt: null,
@@ -1393,6 +1720,14 @@ function addGame(r){
   if (S.results) S.results = S.results.filter(function (x) { return x.title !== r.title; });
   save(true);
   return g;
+}
+function extLink(o){
+  var cls = "btn" + (o.on ? " on" : "") + (o.cls ? " " + o.cls : "");
+  var st = o.on ? "background:" + (o.tone || "var(--ink)") + ";border-color:" + (o.tone || "var(--ink)") + ";" : "";
+  return '<a class="' + cls + '" href="' + esc(o.href) + '" target="_blank" rel="noopener noreferrer"'
+    + ' style="text-decoration:none;' + st + (o.style || "") + '">'
+    + (o.icon ? icon(o.icon, o.size || 14, o.fill) : "")
+    + (o.label ? '<span>' + esc(o.label) + '</span>' : "") + '</a>';
 }
 function inLib(title){
   var t = String(title || "").toLowerCase();
@@ -1415,20 +1750,6 @@ function gameBadges(g, withStatus){
   return out.join("");
 }
 function sColorV(id){ return statusOf(id).v; }
-
-function scorePair(g, size){
-  var s = size || 62;
-  return '<div style="display:flex;gap:14px;justify-content:center">'
-    + '<div style="text-align:center">'
-    + dial({ value:g.criticScore, max:100, size:s, ticks:25,
-        inner:'<div class="num" style="font-size:'+(g.criticScore?14:9)+'px">'+(g.criticScore||"yok")+'</div>' })
-    + '<div class="lbl" style="margin-top:6px">METACRITIC</div></div>'
-    + '<div style="text-align:center">'
-    + dial({ value:g.opencritic, max:100, size:s, ticks:25, accent:"var(--deep)",
-        inner:'<div class="num" style="font-size:'+(g.opencritic?14:9)+'px">'+(g.opencritic||"yok")+'</div>' })
-    + '<div class="lbl" style="margin-top:6px">OPENCRITIC</div></div>'
-    + '</div>';
-}
 
 function remainOf(g){
   return Math.max(0, (Number(g.mainStory) || 0) * 60 - totalMin(g));
@@ -1455,11 +1776,14 @@ function heroCard(g){
     + btn({ icon:"next", label:"KÜNYE", action:"open", id:g.id, cls:"sm" })
     + '</div>'
 
-    + '<div style="display:flex;justify-content:center">'
-    + dial({ value:prog, max:100, size:128, ticks:37, accent:stt.v,
-        inner:'<div class="num" style="font-size:26px">' + Math.round(prog)
-              + '<span style="font-size:12px;color:var(--grey)">%</span></div>'
-              + '<div class="lbl" style="margin-top:2px">İLERLEME</div>' })
+    + '<div style="display:flex;justify-content:center;position:relative">'
+    + (g.cover
+        ? '<span class="cover-tint" style="position:relative;display:inline-flex">'
+          + coverCircle(g.cover, 132, prog, stt.v) + '</span>'
+        : dial({ value:prog, max:100, size:132, ticks:37, accent:stt.v,
+            inner:'<div class="num" style="font-size:26px">' + Math.round(prog)
+                  + '<span style="font-size:12px;color:var(--grey)">%</span></div>'
+                  + '<div class="lbl" style="margin-top:2px">İLERLEME</div>' }))
     + '</div>'
 
     + '<div class="title-hero" style="margin-top:14px">' + esc(g.title) + '</div>'
@@ -1467,14 +1791,14 @@ function heroCard(g){
     + (bd ? '<div class="wrap" style="justify-content:center;margin-top:11px">' + bd + '</div>' : "")
 
     + '<div class="hair" style="display:flex;justify-content:center;gap:22px;margin-top:16px;padding-top:16px">'
-    + scoreBadge(g.criticScore, "METACRITIC", 56)
-    + scoreBadge(g.opencritic, "OPENCRITIC", 56)
-    + (g.rating ? scoreBadge(g.rating * 10, "SENİN PUANIN", 56) : "")
+    + scoreBadge(g.criticScore, "METACRITIC", 58)
+    + (g.rating ? scoreBadge(g.rating * 10, "SENİN PUANIN", 58) : "")
+    + (ac.total ? scoreBadge(ac.pct, "BAŞARIM", 58) : "")
     + '</div>'
     + '<div class="tiles tiles-4" style="margin-top:16px">'
     + tile("SÜREN", toH(tm), "s")
     + tile(g.timeLabel === "ORTALAMA SÜRE" ? "ORTALAMA" : "HİKÂYE", numOr(g.mainStory), "s")
-    + tile("SEANS", (g.sessions || []).length)
+    + tile("İLERLEME", Math.round(prog) + "%", "", prog >= 100 ? "var(--ok)" : "")
     + tile("KALAN", remainOf(g) > 0 ? toH(remainOf(g)) : "0", "s")
     + '</div>'
 
@@ -1487,18 +1811,31 @@ function heroCard(g){
         : "")
 
     + (plats.length > 1
-        ? '<div style="margin-top:16px"><div class="lbl" style="margin-bottom:9px">PLATFORM</div>'
-          + '<div class="wrap" style="justify-content:center">'
+        ? '<div style="margin-top:16px">'
+          + '<div class="lbl" style="margin-bottom:9px">PLATFORM</div>'
+          + '<div class="scroll" style="justify-content:' + (plats.length > 3 ? "flex-start" : "center") + '">'
           + plats.map(function (p) {
               var on = g.myPlatform === p;
-              return btn({ icon: on ? "check" : "device", label:p, on:on, tone:"var(--deep)",
-                           action:"platform", id:g.id, val:p });
+              return btn({ icon: platIcon(p), label:p, on:on, tone:"var(--deep)",
+                           action:"platform", id:g.id, val:p, cls:"card" });
             }).join("") + '</div></div>'
         : "")
 
+    + (function () {
+        var stp = storeFor(g.stores, g.myPlatform);
+        var links = [];
+        if (stp) links.push(extLink({ icon:STORE_ICON[stp.sid] || "device", label:stp.name, href:stp.url, cls:"card" }));
+        if (g.mcUrl) links.push(extLink({ icon:"page", label:"METACRITIC", href:g.mcUrl, cls:"card" }));
+        if (g.dlc && g.dlc.length) links.push(btn({ icon:"list", label:"EK PAKET, " + g.dlc.length,
+            action:"open", id:g.id, cls:"card" }));
+        return links.length
+          ? '<div class="scroll" style="margin-top:14px;justify-content:'
+            + (links.length > 2 ? "flex-start" : "center") + '">' + links.join("") + '</div>'
+          : "";
+      })()
     + btn({ icon:"play", fill:true, size:15, wide:true, big:true, on:true, tone:"var(--acc)",
             action:"start", id:g.id,
-            label:"SAYACI BAŞLAT" + (g.myPlatform ? ", " + g.myPlatform : ""), style:"margin-top:16px;" })
+            label:"SAYACI BAŞLAT" + (g.myPlatform ? ", " + g.myPlatform : ""), style:"margin-top:14px;" })
     + '<div class="lbl" style="margin-top:11px">'
     + (last ? "SON SEANS " + esc(fmtMin(last.min)) + ", " + esc(last.platform) : "HENÜZ SEANS YOK") + '</div>'
     + '</section>';
@@ -1565,8 +1902,9 @@ function homeRecent(){
   var rows = all.slice(0, 4).map(function (x) {
     return '<button type="button" class="row" data-a="open" data-id="' + esc(x.g.id) + '" style="padding:11px 8px">'
       + '<span class="grow"><span class="ell" style="font-size:13.5px;display:block">' + esc(x.g.title) + '</span>'
-      + '<span class="lbl" style="display:block;margin-top:5px">' + dmy(x.s.start) + ", " + hhmm(x.s.start)
-      + ', ' + esc(x.s.platform || "belirtilmedi") + '</span></span>'
+      + '<span class="lbl" style="display:flex;align-items:center;gap:6px;margin-top:5px">'
+      + '<span style="display:flex;color:var(--grey)">' + icon(platIcon(x.s.platform), 11) + '</span>'
+      + dmy(x.s.start) + ", " + hhmm(x.s.start) + '</span></span>'
       + '<span class="num" style="font-size:13px;color:var(--ink2)">' + fmtMin(x.s.min) + '</span></button>';
   }).join("");
   return '<section class="panel mb" style="padding:14px 9px 8px">'
@@ -1581,7 +1919,7 @@ function homeQueue(){
   if (!q.length) return "";
   var rows = q.map(function (g) {
     return '<button type="button" class="row" data-a="open" data-id="' + esc(g.id) + '" style="padding:11px 8px">'
-      + ring({ value:0, size:28, color:"var(--grey)" })
+      + (g.cover ? coverBox(g.cover, 34, 11) : ring({ value:0, size:30, color:"var(--grey)" }))
       + '<span class="grow"><span class="ell" style="font-size:13.5px;display:block">' + esc(g.title) + '</span>'
       + '<span class="lbl" style="display:block;margin-top:5px">' + (g.mainStory ? numOr(g.mainStory) + " SAAT" : "SÜRE YOK")
       + (g.criticScore ? ", " + g.criticScore + " PUAN" : "") + '</span></span>'
@@ -1648,7 +1986,7 @@ function viewToday(st){
           return '<div class="panel card" style="width:162px;padding:14px">'
             + '<button type="button" data-a="open" data-id="' + esc(x.id) + '" style="background:none;border:0;padding:0;'
             + 'text-align:left;cursor:pointer;color:var(--ink);font-family:inherit;width:100%">'
-            + ring({ value:progressOf(x), size:38 })
+            + (x.cover ? coverCircle(x.cover, 44, progressOf(x), "var(--acc)") : ring({ value:progressOf(x), size:40 }))
             + '<div style="font-size:13.5px;font-weight:500;margin-top:10px;line-height:1.3;height:35px;overflow:hidden">'
             + esc(x.title) + '</div>'
             + '<div class="lbl" style="margin-top:5px">' + toH(tm) + ' SA, ' + esc(x.myPlatform || "PLATFORM YOK") + '</div>'
@@ -1689,7 +2027,8 @@ function viewLibrary(){
       var c = live ? "var(--acc)" : stt.v;
       var tm = totalMin(g);
       return '<button type="button" class="row" data-a="open" data-id="'+esc(g.id)+'">'
-        + ring({ value: progressOf(g), size:34, color:c, live:live })
+        + (g.cover ? coverCircle(g.cover, 42, progressOf(g), c)
+                   : ring({ value: progressOf(g), size:36, color:c, live:live }))
         + '<div class="grow"><div style="display:flex;align-items:center;gap:6px">'
         + '<span class="ell" style="font-size:14.5px;font-weight:500">'+esc(g.title)+'</span>'
         + (g.platinum ? '<span style="color:var(--acc);display:flex;flex:0 0 auto">'+icon("trophy",12,true)+'</span>' : "")
@@ -1733,6 +2072,8 @@ function viewSearch(){
       var busy = !!r._busy;
       return '<section class="panel mb" style="padding:17px">'
         + '<div style="display:flex;align-items:flex-start;gap:12px">'
+        + (r.cover ? '<span class="cover-tint" style="display:inline-flex;flex:0 0 auto">'
+            + coverBox(r.cover, 54, 14) + '</span>' : "")
         + '<div class="grow"><div style="font-size:16.5px;font-weight:500;letter-spacing:-.01em">'+esc(r.title)+'</div>'
         + '<div class="lbl" style="margin-top:5px">'+esc([r.year, r.developer].filter(Boolean).join(", ") || providerName(r.src))+'</div></div>'
         + scoreBadge(r.criticScore, "", 52)
@@ -1775,6 +2116,107 @@ function viewSearch(){
   return '<div>'+out+'</div>';
 }
 
+var UP_TIERS = { cok: 700, orta: 180, tum: 0 };
+function upDate(str){
+  var d = new Date(String(str) + "T00:00:00");
+  if (isNaN(d.getTime())) return String(str || "");
+  return pad(d.getDate()) + "." + pad(d.getMonth()+1) + "." + d.getFullYear();
+}
+function upDays(str){
+  var d = new Date(String(str) + "T00:00:00");
+  if (isNaN(d.getTime())) return "";
+  var n = Math.ceil((d.getTime() - Date.now()) / 864e5);
+  if (n <= 0) return "bugün";
+  if (n === 1) return "yarın";
+  if (n < 45) return n + " gün";
+  return Math.round(n / 30) + " ay";
+}
+function upList(){
+  var box = S.upcoming;
+  if (!box || !box.items) return [];
+  var min = UP_TIERS[S.upFilter] != null ? UP_TIERS[S.upFilter] : 180;
+  var items = box.items.filter(function (x) { return x.added >= min; });
+  items.sort(function (a, b) {
+    if (S.upSort === "tarih") return String(a.released).localeCompare(String(b.released));
+    return b.added - a.added;
+  });
+  return items;
+}
+function viewUpcoming(){
+  var box = S.upcoming;
+  if (!box || !box.items || !box.items.length){
+    return '<div><section class="panel" style="padding:42px 22px;text-align:center">'
+      + '<div style="display:flex;justify-content:center;color:var(--grey);margin-bottom:14px">' + icon("target", 26) + '</div>'
+      + '<div style="font-size:15px">Gelecek oyun listesi boş.</div>'
+      + '<div class="txt" style="font-size:13px;margin-top:10px;line-height:1.6">'
+      + (S.settings.rawgKey
+          ? "Liste yalnızca ayarlardan yenilenir, böylece gereksiz istek harcanmaz."
+          : "Bu liste için ayarlardan RAWG anahtarı girilmeli.")
+      + '</div>'
+      + btn({ icon:"gear", label:"AYARLARA GİT", wide:true, big:true, on:true, tone:"var(--ink)",
+              action:"settings", style:"margin-top:16px;" })
+      + '</section></div>';
+  }
+
+  var items = upList();
+  var peak = 1;
+  box.items.forEach(function (x) { if (x.added > peak) peak = x.added; });
+
+  var out = '<section class="panel mb" style="padding:17px">'
+    + '<div class="between" style="margin-bottom:12px">' + secLbl("GELECEK OYUNLAR")
+    + '<div class="lbl">' + (box.at ? dmy(box.at) : "") + '</div></div>'
+    + '<div class="wrap" style="margin-bottom:10px">'
+    + [["cok","ÇOK BEKLENEN","target"],["orta","BEKLENEN","bookmark"],["tum","TÜMÜ","grid"]]
+        .map(function (x) {
+          return btn({ icon:x[2], fill:x[0]==="orta", label:x[1], on:S.upFilter===x[0], tone:"var(--acc)",
+                       action:"upFilter", val:x[0] });
+        }).join("")
+    + '</div>'
+    + '<div style="display:flex;gap:5px">'
+    + btn({ icon:"bars", label:"BEKLENTİ", on:S.upSort==="beklenti", tone:"var(--deep)",
+            action:"upSort", val:"beklenti", style:"flex:1;min-width:0;padding:0 8px;" })
+    + btn({ icon:"clock", label:"TARİH", on:S.upSort==="tarih", tone:"var(--deep)",
+            action:"upSort", val:"tarih", style:"flex:1;min-width:0;padding:0 8px;" })
+    + '</div>'
+    + '<div class="hair" style="margin-top:14px;padding-top:14px">'
+    + tiles([ tile("LİSTEDE", box.items.length), tile("SÜZÜLEN", items.length),
+              tile("EN ÇOK", peak.toLocaleString("tr-TR")) ])
+    + '</div></section>';
+
+  if (!items.length){
+    return '<div>' + out + '<section class="panel" style="padding:32px 20px;text-align:center">'
+      + '<div class="txt" style="font-size:13.5px">Bu eşikte oyun yok, filtreyi gevşetebilirsin.</div></section></div>';
+  }
+
+  out += items.map(function (x, ix) {
+    var have = inLib(x.title);
+    return '<section class="panel mb" style="padding:15px">'
+      + '<div style="display:flex;gap:13px;align-items:flex-start">'
+      + '<span class="cover-tint" style="display:inline-flex;flex:0 0 auto">' + coverBox(x.cover, 62, 15) + '</span>'
+      + '<div class="grow">'
+      + '<div style="font-size:15px;font-weight:500;line-height:1.25">' + esc(x.title) + '</div>'
+      + '<div class="lbl" style="display:flex;align-items:center;gap:7px;margin-top:7px">'
+      + '<span style="display:flex;color:var(--acc)">' + icon("clock", 11) + '</span>'
+      + esc(upDate(x.released)) + ', ' + esc(upDays(x.released)) + '</div>'
+      + '<div class="lbl" style="display:flex;align-items:center;gap:6px;margin-top:6px">'
+      + (x.platforms || []).slice(0, 4).map(function (pl) {
+          return '<span style="display:flex;color:var(--grey)">' + icon(platIcon(pl), 12) + '</span>';
+        }).join("")
+      + ((x.genres && x.genres.length) ? '<span style="margin-left:2px">' + esc(x.genres.join(", ")) + '</span>' : "")
+      + '</div></div></div>'
+      + '<div class="hair" style="display:flex;align-items:center;gap:10px;margin-top:13px;padding-top:13px">'
+      + '<div class="grow">'
+      + '<div class="lbl" style="margin-bottom:6px">BEKLENTİ, ' + x.added.toLocaleString("tr-TR") + ' KİŞİ</div>'
+      + '<div class="bar"><div style="width:' + Math.max(3, Math.round((x.added / peak) * 100))
+      + '%;height:100%;background:var(--acc)"></div></div></div>'
+      + btn({ icon: have ? "check" : "plus", label: have ? "EKLENDİ" : "EKLE", on:!have, tone:"var(--ink)",
+              disabled:have, action:"upAdd", val:ix })
+      + '</div></section>';
+  }).join("");
+
+  return '<div>' + out + '</div>';
+}
+
 function viewStats(st){
   if (!S.games.length){
     return '<div><div class="panel" style="padding:48px 20px;text-align:center">'
@@ -1788,10 +2230,38 @@ function viewStats(st){
     + tiles([ tile("TOPLAM", toH(st.play), "s"), tile("SEANS", st.sessions), tile("EN YOĞUN", st.bestDay) ])
     + '</div></section>';
 
+  var rng = S.statRange || "gunluk";
+  var cells, cols, note;
+  if (rng === "haftalik"){ cells = seriesWeekly(st.byDay); cols = 6; note = "SON 12 HAFTA"; }
+  else if (rng === "yillik"){ cells = seriesYearly(st.byDay); cols = 4; note = "SON 12 AY"; }
+  else { cells = seriesDaily(st.byDay); cols = 7; note = "SON 28 GÜN"; }
+  var sum = 0;
+  cells.forEach(function (c) { sum += c.min; });
+
   out += '<section class="panel mb" style="padding:17px">'
-    + '<div class="between base"><div class="lbl">SON 14 GÜN</div>'
+    + '<div class="between" style="margin-bottom:12px">' + secLbl("OYNAMA TABLOSU")
+    + '<div class="lbl">' + note + '</div></div>'
+    + '<div style="display:flex;gap:5px;margin-bottom:14px">'
+    + [["gunluk","GÜN","clock"],["haftalik","HAFTA","list"],["yillik","YIL","bars"]]
+        .map(function (x) {
+          return btn({ icon:x[2], label:x[1], on:rng===x[0], tone:"var(--deep)",
+                       action:"statRange", val:x[0], style:"flex:1;min-width:0;padding:0 8px;gap:6px;" });
+        }).join("")
+    + '</div>'
+    + heatGrid(cells, cols)
+    + heatLegend()
+    + '<div class="hair" style="margin-top:14px;padding-top:14px">'
+    + tiles([
+        tile("DÖNEM TOPLAMI", toH(sum), "s"),
+        tile("BU HAFTA", toH(st.week), "s"),
+        tile("GÜN SERİSİ", st.streak, "g")
+      ])
+    + '</div></section>';
+
+  out += '<section class="panel mb" style="padding:17px">'
+    + '<div class="between base">' + secLbl("SON 14 GÜN", "var(--deep)")
     + '<div class="num" style="font-size:13px;color:var(--ink2)">'+fmtMin(st.week)+'</div></div>'
-    + '<div style="margin-top:13px">'+dayBars(st.days)+'</div></section>';
+    + '<div style="margin-top:6px">'+dayBars(st.days)+'</div></section>';
 
   out += '<section class="panel mb" style="padding:17px 17px 9px">'
     + '<div class="lbl" style="margin-bottom:5px">PLATFORM DAĞILIMI</div>'
@@ -1876,7 +2346,7 @@ function viewSettings(st){
     + '<div class="lbl">'+(S.settings.rawgKey ? "KAYITLI" : "GİRİLMEDİ")+'</div></div>'
     + '<div style="display:flex;gap:8px;margin-top:11px">'
     + '<input class="inp" id="rawgKey" placeholder="rawg.io anahtarı" autocomplete="off" spellcheck="false" '
-    + 'value="'+esc(S.settings.rawgKey)+'" style="font-size:13px;padding:11px 13px">'
+    + 'value="'+esc(S.settings.rawgKey)+'" style="font-size:16px;padding:11px 13px">'
     + btn({ icon:"check", label:"KAYDET", action:"saveKey", cls:"tall", style:"align-self:stretch;" }) + '</div>'
     + '<div class="lbl" style="margin-top:10px;line-height:1.6">'
     + 'ANAHTAR rawg.io/apidocs ADRESİNDEN ÜCRETSİZ ALINIR. YALNIZCA BU CİHAZDA SAKLANIR, DOSYAYA YAZILMAZ.</div>'
@@ -1913,6 +2383,27 @@ function viewSettings(st){
       }).join("")
     + '</div></div></section>';
 
+  var box = S.upcoming;
+  out += '<section class="panel mb" style="padding:17px"><div class="lbl">GELECEK OYUNLAR</div>'
+    + '<div class="hair" style="padding:14px 0 4px;margin-top:4px">'
+    + tiles([
+        tile("LİSTEDE", box && box.items ? box.items.length : "yok"),
+        tile("GÜNCELLEME", box && box.at ? dmy(box.at) : "yok"),
+        tile("KAYNAK", "RAWG")
+      ])
+    + '</div>'
+    + '<div style="display:flex;gap:6px;margin-top:12px">'
+    + btn({ icon: S.busyUp ? "clock" : "backup", label: S.busyUp ? "ÇEKİLİYOR" : "LİSTEYİ YENİLE",
+            on:!S.busyUp, tone:"var(--ink)", disabled:S.busyUp || !S.settings.rawgKey,
+            action:"upRefresh", cls:"tall", style:"flex:2;" })
+    + btn({ icon:"trash", label:"TEMİZLE", action:"upClear", cls:"tall", style:"flex:1;",
+            disabled: !(box && box.items && box.items.length) })
+    + '</div>'
+    + '<div class="lbl" style="margin-top:11px;line-height:1.6">'
+    + (S.upNote ? esc(S.upNote.toLocaleUpperCase ? S.upNote.toLocaleUpperCase("tr") : S.upNote)
+                : "LİSTE YALNIZCA BURADAN YENİLENİR, TEK İSTEKTE 40 OYUN GELİR")
+    + '</div></section>';
+
   out += '<section class="panel mb" style="padding:17px"><div class="lbl">VERİ</div>'
     + '<div class="hair" style="padding:15px 0 14px;margin-top:4px">'
     + tiles([ tile("OYUN", S.games.length), tile("SEANS", st.sessions), tile("SAAT", toH(st.play)) ]) + '</div>'
@@ -1920,9 +2411,9 @@ function viewSettings(st){
     + btn({ icon:S.dump ? "close" : "backup", label:S.dump ? "GİZLE" : "YEDEK AL", action:"dump", cls:"tall", style:"flex:1;" })
     + btn({ icon:S.restore ? "close" : "restore", label:S.restore ? "GİZLE" : "GERİ YÜKLE", action:"restoreToggle", cls:"tall", style:"flex:1;" })
     + '</div>'
-    + (S.dump ? '<textarea class="inp" readonly rows="5" id="dumpBox" style="margin-top:10px;font-size:11px;font-family:ui-monospace,Menlo,monospace">'
+    + (S.dump ? '<textarea class="inp" readonly rows="5" id="dumpBox" style="margin-top:10px;font-size:16px;font-family:ui-monospace,Menlo,monospace">'
         + esc(JSON.stringify({ games: S.games })) + '</textarea>' : "")
-    + (S.restore ? '<div style="margin-top:10px"><textarea class="inp" rows="4" id="restoreBox" placeholder="Yedek JSON metnini buraya yapıştırın" style="font-size:11px;font-family:ui-monospace,Menlo,monospace"></textarea>'
+    + (S.restore ? '<div style="margin-top:10px"><textarea class="inp" rows="4" id="restoreBox" placeholder="Yedek JSON metnini buraya yapıştırın" style="font-size:16px;font-family:ui-monospace,Menlo,monospace"></textarea>'
         + btn({ icon:"restore", label:"YEDEĞİ YÜKLE", wide:true, on:true, tone:"var(--deep)", action:"restoreRun", cls:"tall", style:"margin-top:8px;" })
         + '</div>' : "")
     + '<div style="display:flex;gap:6px;margin-top:10px">'
@@ -2039,21 +2530,27 @@ function viewDetail(g){
 
   /* başlık */
   out += '<section class="panel lift mb" style="padding:18px">'
+    + '<div style="display:flex;gap:14px;align-items:flex-start">'
+    + '<span class="cover-tint" style="display:inline-flex;flex:0 0 auto">'
+    + coverBox(g.cover, 76, 18) + '</span>'
+    + '<div class="grow">'
     + '<div class="title">' + esc(g.title) + '</div>'
     + '<div class="lbl" style="margin-top:8px">'
-    + esc([g.year, g.developer, g.series].filter(Boolean).join(", ")) + '</div>'
-    + '<div class="wrap" style="margin-top:12px">' + gameBadges(g, true) + '</div>'
+    + esc([g.year, g.developer].filter(Boolean).join(", ")) + '</div>'
+    + (g.series ? '<div class="lbl" style="margin-top:5px">' + esc(g.series) + '</div>' : "")
+    + '</div></div>'
+    + '<div class="wrap" style="margin-top:13px">' + gameBadges(g, true) + '</div>'
     + (g.blurb ? '<div class="txt" style="margin-top:13px">' + esc(g.blurb) + '</div>' : "")
     + '</section>';
 
   /* puanlar */
   out += '<section class="panel mb" style="padding:17px">'
     + '<div class="between base" style="margin-bottom:14px"><div class="lbl">PUANLAR</div>'
-    + '<div class="lbl">' + (g.openTier ? esc(g.openTier.toUpperCase()) : "") + '</div></div>'
-    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'
+    + '<div class="lbl">' + (g.scoreSrc === "wikidata" ? "KAYNAK, WIKIDATA"
+        : g.scoreSrc === "rawg" ? "KAYNAK, RAWG" : "") + '</div></div>'
+    + '<div style="display:flex;align-items:center;justify-content:space-around;gap:10px">'
     + scoreBadge(g.criticScore, "METACRITIC", SB)
-    + scoreBadge(g.opencritic, "OPENCRITIC", SB)
-    + scoreBadge(g.userScore, "OYUNCU", SB)
+    + scoreBadge(g.mcUser || g.userScore, g.mcUser ? "MC OYUNCU" : "RAWG OYUNCU", SB)
     + '<div style="text-align:center">'
     + dial({ value:prog, max:100, size:DS, ticks:29, accent:stt.v,
         inner:'<div class="num" style="font-size:'+DF+'px">'+Math.round(prog)
@@ -2062,23 +2559,26 @@ function viewDetail(g){
     + '</div>'
     + '<div style="margin-top:16px">'
     + tiles([
-        tile("ÖNERİ", g.openRec ? "%" + g.openRec : "yok"),
-        tile("İNCELEME", g.openCount || "yok"),
-        tile("SENİN PUANIN", g.rating ? g.rating + "/10" : "yok")
+        tile("SENİN PUANIN", g.rating ? g.rating + "/10" : "yok"),
+        tile("OY SAYISI", g.ratingsCount ? g.ratingsCount.toLocaleString("tr-TR") : "yok"),
+        tile("EK PAKET", (g.dlc || []).length || "yok")
       ]) + '</div>'
     + '<div class="wrap" style="margin-top:14px">'
-    + btn({ icon:S.busyScore ? "clock" : "backup", label:S.busyScore ? "ÇEKİLİYOR" : "PUANLARI TAZELE",
+    + btn({ icon:S.busyScore ? "clock" : "backup", label:S.busyScore ? "ÇEKİLİYOR" : "BİLGİLERİ TAZELE",
             action:"scoreRefresh", id:g.id, disabled:S.busyScore, style:"flex:1;" })
     + btn({ icon:S.editScores ? "close" : "edit", label:S.editScores ? "KAPAT" : "ELLE GİR",
             on:S.editScores, tone:"var(--deep)", action:"scoreEdit", style:"flex:1;" })
     + '</div>'
     + (S.editScores
-        ? '<div style="display:flex;gap:8px;margin-top:11px">'
-          + '<input class="inp" id="mcIn" inputmode="numeric" placeholder="Metacritic" value="'
-          + (g.criticScore || "") + '" style="font-size:13.5px;padding:11px 13px">'
-          + '<input class="inp" id="ocIn" inputmode="numeric" placeholder="OpenCritic" value="'
-          + (g.opencritic || "") + '" style="font-size:13.5px;padding:11px 13px">'
-          + btn({ icon:"check", label:"", aria:"puanları kaydet", action:"scoreSave", id:g.id, cls:"tall" })
+        ? '<div style="display:grid;gap:8px;margin-top:11px">'
+          + '<div style="display:flex;gap:8px">'
+          + '<input class="inp" id="mcIn" inputmode="numeric" placeholder="Eleştirmen, 0-100" value="'
+          + (g.criticScore || "") + '" style="padding:11px 13px">'
+          + '<input class="inp" id="muIn" inputmode="decimal" placeholder="Oyuncu, 0-100" value="'
+          + (g.mcUser || "") + '" style="padding:11px 13px"></div>'
+          + btn({ icon:"check", label:"KAYDET", wide:true, action:"scoreSave", id:g.id, cls:"tall" })
+          + '<div class="lbl" style="line-height:1.6">METACRITIC OYUNCU PUANI AÇIK SERVİSLERDE YOK, '
+          + 'SİTEDEKİ 10 ÜZERİ DEĞERİ 10 İLE ÇARPIP YAZABİLİRSİN</div>'
           + '</div>'
         : "")
     + (S.scoreNote ? '<div class="lbl" style="margin-top:11px">' + esc(S.scoreNote) + '</div>' : "")
@@ -2115,18 +2615,18 @@ function viewDetail(g){
     + '</div>'
     + '<div class="hair" style="margin-top:16px;padding-top:15px">'
     + '<div class="lbl" style="margin-bottom:11px">OYNADIĞIN PLATFORM</div>'
-    + '<div class="wrap">'
+    + '<div class="scroll">'
     + plats.map(function (p) {
         var on = g.myPlatform === p;
-        return btn({ icon:on ? "check" : "device", label:p, on:on, tone:"var(--deep)",
-                     action:"platform", id:g.id, val:p });
+        return btn({ icon:platIcon(p), label:p, on:on, tone:"var(--deep)",
+                     action:"platform", id:g.id, val:p, cls:"card" });
       }).join("")
-    + btn({ icon:S.custom ? "close" : "plus", action:"toggleCustom", aria:"platform ekle" })
+    + btn({ icon:S.custom ? "close" : "plus", action:"toggleCustom", aria:"platform ekle", cls:"card" })
     + '</div>'
     + (S.custom
         ? '<div style="display:flex;gap:8px;margin-top:11px">'
           + '<input class="inp" id="platIn" placeholder="Steam Deck, ROG Ally" autocomplete="off" '
-          + 'style="font-size:13.5px;padding:11px 13px">'
+          + 'style="font-size:16px;padding:11px 13px">'
           + btn({ icon:"check", label:"KAYDET", action:"addPlatform", id:g.id, cls:"tall" }) + '</div>'
         : "")
     + '</div></section>';
@@ -2147,6 +2647,64 @@ function viewDetail(g){
         : "TÜM BAŞARIMLARI VEYA PLATİN KUPAYI ALDIYSAN İŞARETLE")
     + '</div></section>';
 
+  /* mağaza */
+  var myStore = storeFor(g.stores, g.myPlatform);
+  var others = (g.stores || []).filter(function (x) { return !myStore || x.sid !== myStore.sid; });
+  out += '<section class="panel mb" style="padding:17px">'
+    + '<div class="between base" style="margin-bottom:12px"><div class="lbl">MAĞAZA</div>'
+    + '<div class="lbl">' + (g.myPlatform ? esc(g.myPlatform) : "PLATFORM SEÇİLMEDİ") + '</div></div>'
+    + (myStore
+        ? extLink({ icon:STORE_ICON[myStore.sid] || "device", label:myStore.name + " SAYFASINI AÇ",
+                    href:myStore.url, on:true, tone:"var(--ink)", cls:"tall", size:15,
+                    style:"width:100%;border-radius:15px;min-height:48px;" })
+        : '<div class="txt" style="font-size:13px">'
+          + (g.stores && g.stores.length
+              ? "Seçtiğin platform için mağaza kaydı yok, aşağıdakileri deneyebilirsin."
+              : (S.settings.rawgKey ? "Mağaza kaydı yok, bilgileri tazelemeyi dene."
+                                    : "Mağaza bağlantıları için RAWG anahtarı gerekli."))
+          + '</div>')
+    + (others.length
+        ? '<div class="scroll" style="margin-top:11px">'
+          + others.map(function (x) {
+              return extLink({ icon:STORE_ICON[x.sid] || "device", label:x.name, href:x.url, cls:"card" });
+            }).join("") + '</div>'
+        : "")
+    + (g.mcUrl
+        ? '<div style="margin-top:11px">'
+          + extLink({ icon:"page", label:"METACRITIC SAYFASI", href:g.mcUrl, wide:true, cls:"tall",
+                      style:"width:100%;" }) + '</div>'
+        : "")
+    + '</section>';
+
+  /* ek paketler */
+  var dlc = (g.dlc || []).slice();
+  var dlcShown = S.dlcAll ? dlc : dlc.slice(0, 5);
+  out += '<section class="panel mb" style="padding:17px' + (dlc.length ? " 17px 9px" : "") + '">'
+    + '<div class="between base"><div class="lbl">EK PAKETLER VE SÜRÜMLER</div>'
+    + '<div class="lbl">' + (dlc.length ? dlc.length + " KAYIT" : "KAYIT YOK") + '</div></div>'
+    + (dlc.length
+        ? dlcShown.map(function (d) {
+            return '<div class="hair" style="display:flex;align-items:center;gap:10px;padding:11px 0">'
+              + '<span style="display:flex;color:var(--grey)">' + icon("bookmark", 13) + '</span>'
+              + '<span class="grow"><span class="ell" style="font-size:13px;display:block">' + esc(d.name) + '</span>'
+              + (d.year ? '<span class="lbl" style="display:block;margin-top:4px">' + d.year + '</span>' : "")
+              + '</span>'
+              + (d.score ? scoreBadge(d.score, "", 30) : "")
+              + '</div>';
+          }).join("")
+          + (dlc.length > 5
+              ? '<div style="padding-top:12px">'
+                + btn({ icon: S.dlcAll ? "close" : "list",
+                        label: S.dlcAll ? "DARALT" : "TÜMÜNÜ GÖSTER, " + dlc.length,
+                        wide:true, action:"dlcMore" }) + '</div>'
+              : "")
+          + '<div style="height:8px"></div>'
+        : '<div class="txt" style="font-size:13px;margin-top:12px">'
+          + (S.settings.rawgKey ? "Bu oyunun ek paketi bulunamadı. Bilgileri tazeleyerek yeniden deneyebilirsin."
+                                : "Ek paket listesi için ayarlardan RAWG anahtarı girilmeli.")
+          + '</div>')
+    + '</section>';
+
   /* başarımlar */
   out += achPanel(g);
 
@@ -2165,17 +2723,30 @@ function viewDetail(g){
     + '</div></section>';
 
   /* seans defteri */
-  var recent = (g.sessions || []).slice().sort(function (a,b) { return b.start - a.start; }).slice(0, 6);
+  var allSess = (g.sessions || []).slice().sort(function (a,b) { return b.start - a.start; });
+  var recent = S.sessAll ? allSess : allSess.slice(0, 6);
   out += '<section class="panel mb" style="padding:17px">'
     + '<div class="between base"><div class="lbl">SEANS DEFTERİ</div>'
-    + '<div class="lbl">' + (g.sessions || []).length + ' KAYIT</div></div>'
+    + '<div class="lbl">' + allSess.length + ' KAYIT</div></div>'
     + (recent.length
         ? recent.map(function (s) {
-            return '<div class="hair between base" style="padding:11px 0">'
-              + '<div><div class="num" style="font-size:12.5px">' + dmy(s.start) + ", " + hhmm(s.start) + '</div>'
-              + '<div class="lbl" style="margin-top:4px">' + esc(s.platform || "belirtilmedi") + '</div></div>'
-              + '<div class="num" style="font-size:13px">' + fmtMin(s.min) + '</div></div>';
+            var arm = S.delSess === s.id;
+            return '<div class="hair" style="display:flex;align-items:center;gap:10px;padding:10px 0">'
+              + '<div class="grow"><div class="num" style="font-size:12.5px">' + dmy(s.start) + ", " + hhmm(s.start) + '</div>'
+              + '<div class="lbl" style="display:flex;align-items:center;gap:6px;margin-top:4px">'
+              + '<span style="display:flex;color:var(--grey)">' + icon(platIcon(s.platform), 11) + '</span>'
+              + esc(s.platform || "belirtilmedi") + '</div></div>'
+              + '<div class="num" style="font-size:13px;flex:0 0 auto">' + fmtMin(s.min) + '</div>'
+              + btn({ icon: arm ? "check" : "trash", label: arm ? "SİL" : "", aria:"seansı sil",
+                      on:arm, tone:"var(--acc)", action:"sessDel", id:g.id, val:s.id, cls:"sm" })
+              + '</div>';
           }).join("")
+          + (allSess.length > 6
+              ? '<div style="padding-top:12px">'
+                + btn({ icon: S.sessAll ? "close" : "list",
+                        label: S.sessAll ? "DARALT" : "TÜM SEANSLAR, " + allSess.length,
+                        wide:true, action:"sessMore" }) + '</div>'
+              : "")
         : '<div class="txt" style="font-size:13px;padding:13px 0 4px">Henüz seans yok.</div>')
     + '<div class="hair" style="padding-top:15px;margin-top:6px">'
     + '<div class="between base"><div class="lbl">MANUEL DÜZELTME</div>'
@@ -2191,15 +2762,31 @@ function viewDetail(g){
     + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:11px;color:var(--grey)">'
     + icon("note", 13) + '<div class="lbl">NOT</div></div>'
     + '<textarea class="inp" id="notes" rows="3" data-id="' + esc(g.id) + '" '
-    + 'placeholder="Nerede kaldın, ne düşündün" style="font-size:13.5px;line-height:1.5">'
+    + 'placeholder="Nerede kaldın, ne düşündün" style="font-size:16px;line-height:1.5">'
     + esc(g.notes || "") + '</textarea></section>';
 
   /* künye plakası */
   out += '<section class="panel" style="padding:17px">'
-    + '<div class="lbl">KÜNYE</div>'
+    + '<div class="between base" style="margin-bottom:2px"><div class="lbl">KÜNYE</div>'
+    + btn({ icon:S.editMeta ? "close" : "edit", label:S.editMeta ? "KAPAT" : "DÜZENLE",
+            on:S.editMeta, tone:"var(--deep)", action:"metaEdit", cls:"sm" }) + '</div>'
+    + (S.editMeta
+        ? '<div style="display:grid;gap:8px;margin:12px 0 4px">'
+          + '<input class="inp" id="eTitle" placeholder="Oyun adı" value="' + esc(g.title) + '">'
+          + '<div style="display:flex;gap:8px">'
+          + '<input class="inp" id="eYear" inputmode="numeric" placeholder="Yıl" value="' + esc(g.year || "") + '">'
+          + '<input class="inp" id="eHours" inputmode="decimal" placeholder="Süre, saat" value="'
+          + (g.mainStory || "") + '"></div>'
+          + '<input class="inp" id="eDev" placeholder="Geliştirici" value="' + esc(g.developer || "") + '">'
+          + '<input class="inp" id="ePub" placeholder="Yayıncı" value="' + esc(g.publisher || "") + '">'
+          + btn({ icon:"check", label:"KAYDET", wide:true, on:true, tone:"var(--ink)",
+                  action:"metaSave", id:g.id, cls:"tall" })
+          + '</div>'
+        : "")
     + specGrid("YAPIM", [
         ["GELİŞTİRİCİ", g.developer], ["YAYINCI", g.publisher],
-        ["SERİ", g.series], ["ÇIKIŞ YILI", g.year],
+        ["SERİ", g.series],
+        ["ÇIKIŞ", g.releaseDate ? upDate(g.releaseDate) : (g.year || "")],
         ["TÜR", (g.genres || []).join(", ")], ["YAŞ SINIRI", g.ageRating],
         ["PLATFORMLAR", (g.platforms || []).join(", ")], ["ÇOK OYUNCULU", g.multiplayer ? "Var" : "Yok"]
       ])
@@ -2245,7 +2832,8 @@ function dock(){
     ? btn({ icon:"back", label:"GERİ", action:"back", style:"border-color:transparent;padding:0 20px;" })
     : [{ id:"today", label:"BUGÜN", icon:"clock" },
        { id:"library", label:"KÜTÜPHANE", icon:"list" },
-       { id:"stats", label:"İSTATİSTİK", icon:"bars" }].map(function (v) {
+       { id:"stats", label:"İSTATİSTİK", icon:"bars" },
+       { id:"upcoming", label:"GELECEK", icon:"target" }].map(function (v) {
         var on = S.view === v.id;
         return btn({ icon:v.icon, label: on ? v.label : "", aria:v.label, title:v.label,
                      on:on, tone:"var(--ink)", action:"view", val:v.id,
@@ -2279,6 +2867,7 @@ function render(){
   else if (S.view === "library") body = viewLibrary();
   else if (S.view === "search") body = viewSearch();
   else if (S.view === "stats") body = viewStats(st);
+  else if (S.view === "upcoming") body = viewUpcoming();
   else if (S.view === "settings") body = viewSettings(st);
   else body = viewToday(st);
 
@@ -2333,11 +2922,13 @@ document.addEventListener("click", function (ev) {
 
     case "open":
       S.openId = id; S.anim = "in"; S.achAll = false; S.editScores = false; S.scoreNote = "";
+      S.sessAll = false; S.delSess = ""; S.editMeta = false; S.dlcAll = false;
       save(); render();
       window.scrollTo(0,0); break;
 
     case "back":
       S.openId = null; S.anim = "back"; S.achAll = false; S.achPending = false; S.editScores = false; S.scoreNote = "";
+      S.sessAll = false; S.delSess = ""; S.editMeta = false; S.dlcAll = false;
       save(); render(); window.scrollTo(0,0); break;
 
     case "filter":
@@ -2412,17 +3003,31 @@ document.addEventListener("click", function (ev) {
           Object.keys(extra).forEach(function (k) {
             var ev2 = extra[k];
             var empty = (ev2 === "" || ev2 === 0 || (Array.isArray(ev2) && !ev2.length));
-            if (!empty) found[k] = ev2;
+            if (empty) return;
+            if ((k === "platforms" || k === "genres") && Array.isArray(found[k])){
+              var merged = found[k].slice();
+              ev2.forEach(function (x) { if (merged.indexOf(x) === -1) merged.push(x); });
+              found[k] = merged.slice(0, 6);
+            } else found[k] = ev2;
           });
         }).catch(function () {})
-        .then(function () { return openCriticScore(found.title, found.year).catch(function () { return null; }); })
-        .then(function (oc) {
-          if (oc && oc.opencritic){
-            found.opencritic = oc.opencritic; found.openTier = oc.openTier;
-            found.openRec = oc.openRec; found.openCount = oc.openCount;
-          }
+        .then(function () {
+          return Promise.all([
+            wikidataScore(found.title, found.year).catch(function () { return 0; }),
+            rawgStores(found.refId).catch(function () { return []; }),
+            rawgAdditions(found.refId).catch(function () { return []; })
+          ]);
+        })
+        .then(function (res) {
+          var sc = res[0];
+          if (sc){ found.criticScore = sc; found.scoreSrc = "wikidata"; }
+          else if (found.criticScore) found.scoreSrc = "rawg";
+          found.stores = res[1] || [];
+          found.dlc = res[2] || [];
           found._busy = false;
-          addGame(found); flash(found.title + " eklendi."); render();
+          var g2 = addGame(found);
+          if (g2) g2.extraFetched = Date.now();
+          flash(found.title + " eklendi."); render();
         });
         break;
       }
@@ -2464,6 +3069,86 @@ document.addEventListener("click", function (ev) {
 
     case "testSource":
       testSource(); break;
+
+    case "dlcMore":
+      S.dlcAll = !S.dlcAll; render(); break;
+
+    case "sessMore":
+      S.sessAll = !S.sessAll; render(); break;
+
+    case "sessDel":
+      g = findGame(id);
+      if (!g) break;
+      if (S.delSess !== v){ S.delSess = v; render(); break; }
+      g.sessions = g.sessions.filter(function (x) { return x.id !== v; });
+      S.delSess = "";
+      save(true); flash("Seans silindi."); render(); break;
+
+    case "metaEdit":
+      S.editMeta = !S.editMeta; render(); break;
+
+    case "metaSave":
+      g = findGame(id);
+      if (g){
+        var nt = val(document.getElementById("eTitle")).trim();
+        if (nt) g.title = nt;
+        var ny = parseInt(val(document.getElementById("eYear")), 10);
+        g.year = isNaN(ny) ? "" : ny;
+        var nh = parseFloat(String(val(document.getElementById("eHours"))).replace(",", "."));
+        g.mainStory = isNaN(nh) ? 0 : Math.max(0, nh);
+        g.developer = val(document.getElementById("eDev")).trim();
+        g.publisher = val(document.getElementById("ePub")).trim();
+        S.editMeta = false;
+        save(true); flash("Künye güncellendi."); render();
+      }
+      break;
+
+    case "upFilter":
+      S.upFilter = v; S.anim = "fade"; save(); render(); break;
+
+    case "upSort":
+      S.upSort = v; S.anim = "fade"; save(); render(); break;
+
+    case "upAdd":
+      if (!S.upcoming || !S.upcoming.items) break;
+      var pick = upList()[Number(v)];
+      if (!pick || inLib(pick.title)) break;
+      addGame({
+        title: pick.title,
+        year: pick.released ? Number(String(pick.released).slice(0,4)) : "",
+        releaseDate: pick.released,
+        cover: pick.cover,
+        platforms: pick.platforms,
+        genres: pick.genres,
+        criticScore: pick.score,
+        refId: pick.rid,
+        src: "rawg",
+        timeLabel: "ORTALAMA SÜRE"
+      });
+      flash(pick.title + " kütüphaneye eklendi.");
+      render(); break;
+
+    case "upRefresh":
+      if (S.busyUp) break;
+      S.busyUp = true; S.upNote = ""; render();
+      rawgUpcoming().then(function (items) {
+        S.busyUp = false;
+        S.upcoming = { at: Date.now(), items: items };
+        S.upNote = items.length + " oyun alındı.";
+        save(true); render();
+      }).catch(function (e) {
+        S.busyUp = false;
+        S.upNote = netMsg(e);
+        render();
+      });
+      break;
+
+    case "upClear":
+      S.upcoming = null; S.upNote = "";
+      save(true); flash("Gelecek oyun listesi temizlendi."); render(); break;
+
+    case "statRange":
+      S.statRange = v; save(); render(); break;
 
     case "shelf":
       S.view = "library"; S.filter = v; S.openId = null; S.anim = "in";
@@ -2541,9 +3226,10 @@ document.addEventListener("click", function (ev) {
       g = findGame(id);
       if (g){
         var mc = parseInt(val(document.getElementById("mcIn")), 10);
-        var oc = parseInt(val(document.getElementById("ocIn")), 10);
         g.criticScore = isNaN(mc) ? 0 : Math.min(100, Math.max(0, mc));
-        g.opencritic = isNaN(oc) ? 0 : Math.min(100, Math.max(0, oc));
+        var mu = parseFloat(String(val(document.getElementById("muIn"))).replace(",", "."));
+        g.mcUser = isNaN(mu) ? 0 : Math.min(100, Math.max(0, Math.round(mu)));
+        g.scoreSrc = "manuel";
         S.editScores = false; S.scoreNote = "";
         save(true); flash("Puanlar kaydedildi."); render();
       }
@@ -2556,26 +3242,36 @@ document.addEventListener("click", function (ev) {
       (function (game) {
         var notes = [];
         var jobs = [];
+        jobs.push(wikidataScore(game.title, game.year).then(function (sc) {
+          game.criticScore = sc; game.scoreSrc = "wikidata";
+          notes.push("Metacritic, Wikidata");
+        }).catch(function (e) { notes.push("Wikidata: " + netMsg(e)); }));
+
         if (S.settings.rawgKey){
           jobs.push((game.refId ? Promise.resolve(game.refId) : rawgFindId(game.title))
-            .then(function (rid) { game.refId = String(rid); return rawgDetail(rid); })
-            .then(function (d) {
-              if (d.criticScore) game.criticScore = d.criticScore;
+            .then(function (rid) {
+              game.refId = String(rid);
+              return Promise.all([
+                rawgDetail(rid),
+                rawgStores(rid).catch(function () { return null; }),
+                rawgAdditions(rid).catch(function () { return null; })
+              ]);
+            })
+            .then(function (res) {
+              var d = res[0];
               if (d.userScore) game.userScore = d.userScore;
-              notes.push("Metacritic alındı");
+              if (d.cover) game.cover = d.cover;
+              if (d.mainStory) game.mainStory = d.mainStory;
+              if (d.ratingsCount) game.ratingsCount = d.ratingsCount;
+              if (d.mcUrl) game.mcUrl = d.mcUrl;
+              if (!game.criticScore && d.criticScore){ game.criticScore = d.criticScore; game.scoreSrc = "rawg"; }
+              if (res[1]) game.stores = res[1];
+              if (res[2]) game.dlc = res[2];
+              game.extraFetched = Date.now();
+              notes.push("Kapak, mağaza ve ek paketler, RAWG");
             })
             .catch(function (e) { notes.push("RAWG: " + netMsg(e)); }));
-        } else {
-          notes.push("Metacritic için RAWG anahtarı gerekli");
         }
-        jobs.push(openCriticScore(game.title, game.year).then(function (d) {
-          game.opencritic = d.opencritic;
-          game.openTier = d.openTier;
-          game.openRec = d.openRec;
-          game.openCount = d.openCount;
-          notes.push("OpenCritic alındı");
-        }).catch(function (e) { notes.push("OpenCritic: " + netMsg(e)); }));
-
         Promise.all(jobs).then(function () {
           S.busyScore = false;
           S.scoreNote = notes.join(". ");
@@ -2656,7 +3352,12 @@ document.addEventListener("keydown", function (ev) {
     var kb = document.querySelector('[data-a="saveKey"]');
     if (kb) kb.click();
   }
-  else if (el.id === "mcIn" || el.id === "ocIn"){
+  else if (el.id && el.id.charAt(0) === "e" && S.editMeta){
+    ev.preventDefault();
+    var eb = document.querySelector('[data-a="metaSave"]');
+    if (eb) eb.click();
+  }
+  else if (el.id === "mcIn" || el.id === "muIn"){
     ev.preventDefault();
     var sb2 = document.querySelector('[data-a="scoreSave"]');
     if (sb2) sb2.click();
@@ -2683,6 +3384,13 @@ window.addEventListener("resize", function () {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(function () { if (S.loaded) render(); }, 180);
 });
+["gesturestart","gesturechange","gestureend"].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive:false });
+});
+document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive:false });
+document.addEventListener("touchmove", function (e) {
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive:false });
 window.addEventListener("pagehide", flushSync);
 window.addEventListener("beforeunload", flushSync);
 
